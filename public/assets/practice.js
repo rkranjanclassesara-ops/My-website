@@ -701,6 +701,21 @@ var $$=function(s,r){return [].slice.call((r||document).querySelectorAll(s));};
 var META={Maths:['📐','Maths'],Science:['🔬','Science'],English:['✍️','English'],Hindi:['📖','Hindi (हिंदी)'],SST:['🌍','Social Science'],History:['🏛️','History'],Geography:['🗺️','Geography'],'Political Science':['⚖️','Political Science'],Economics:['📈','Economics']};
 var ST=['ins','cd','ex','rs'];
 var BANK=RKP_BANK;
+/* More questions live in assets/q/c6.js ... c12.js. Each file calls RKP_ADD('10','Maths',[ {...}, {...} ]) and is loaded when that class is opened. */
+var LOADED={};
+window.RKP_ADD=function(c,s,arr){c=String(c);BANK[c]=BANK[c]||{};BANK[c][s]=(BANK[c][s]||[]).concat(arr);};
+function loadClass(c){return new Promise(function(res){if(LOADED[c])return res();var sc=document.createElement('script');sc.src='assets/q/c'+c+'.js?v=1';sc.onload=sc.onerror=function(){LOADED[c]=1;res();};document.head.appendChild(sc);});}
+function hashS(t){var h=2166136261;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function rngS(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function isoWeek(d){d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));var day=d.getUTCDay()||7;d.setUTCDate(d.getUTCDate()+4-day);var y=d.getUTCFullYear(),w=Math.ceil(((d-new Date(Date.UTC(y,0,1)))/86400000+1)/7);return y+'-W'+(w<10?'0':'')+w;}
+function weekN(c){var t=0;Object.keys(BANK[c]).forEach(function(s){t+=BANK[c][s].length;});return Math.min(20,t);}
+function weekPick(c){
+  var wk=isoWeek(new Date()),r=rngS(hashS(c+'|'+wk)),subs=Object.keys(BANK[c]),pools={},out=[],tot=weekN(c);
+  subs.forEach(function(s){var a=BANK[c][s].slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}pools[s]=a;});
+  var k=0;while(out.length<tot&&k<400){subs.forEach(function(s){if(out.length<tot&&pools[s].length)out.push({q:pools[s].shift(),s:s});});k++;}
+  return {wk:wk,items:out};
+}
+function chaptersOf(c,s){var m={},o=[];(BANK[c][s]||[]).forEach(function(q){if(!m[q.ch]){m[q.ch]={n:0,chh:q.chh};o.push(q.ch);}m[q.ch].n++;});return o.map(function(k){return {k:k,n:m[k].n,h:m[k].chh};});}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function mins(n){return Math.ceil(n*1.25);}
@@ -739,34 +754,63 @@ $('#rkp-classes').addEventListener('click',function(e){
   var b=e.target.closest('.rkp-cls');if(!b)return;
   sel.cls=b.dataset.c;sel.sub=null;
   $$('.rkp-cls').forEach(function(x){x.classList.toggle('on',x===b);});
+  var cc=sel.cls;$('#rkp-subs').innerHTML='<p style="color:var(--lt);padding:8px">Loading...</p>';$('#rkp-s2').hidden=false;$('#rkp-s3').hidden=true;
+  loadClass(cc).then(function(){if(sel.cls===cc)showSubs();});
+});
+function showSubs(){
   var subs=Object.keys(BANK[sel.cls]);
   var h=subs.map(function(s,i){var n=BANK[sel.cls][s].length;return '<button type="button" class="rkp-sub" style="--d:'+i+'" data-s="'+esc(s)+'"><span class="i">'+mi(s)[0]+'</span><strong>'+esc(mi(s)[1])+'</strong><small>'+n+' Questions &middot; '+mins(n)+' min</small></button>';}).join('');
   var mq=subs.length*perSub(sel.cls);
   h+='<button type="button" class="rkp-sub mock" style="--d:'+subs.length+'" data-s="__mock"><span class="i">🎯</span><strong>All Subjects Mock</strong><small>'+mq+' Questions &middot; '+mins(mq)+' min</small></button>';
+  var wn=weekN(sel.cls);
+  h+='<button type="button" class="rkp-sub mock wk" style="--d:'+(subs.length+1)+'" data-s="__week"><span class="i">🏆</span><strong>Weekly Test</strong><small>'+wn+' Questions &middot; same for everyone &middot; '+isoWeek(new Date())+'</small></button>';
   $('#rkp-subs').innerHTML=h;
   $('#rkp-s2').hidden=false;$('#rkp-s3').hidden=true;
   $('#rkp-s2').style.animation='none';void $('#rkp-s2').offsetWidth;$('#rkp-s2').style.animation='';
-});
+  var t=0;Object.keys(BANK).forEach(function(c){Object.keys(BANK[c]).forEach(function(x){t+=BANK[c][x].length;});});$('#rkp-count').textContent='📚 '+t+' Questions';
+}
 $('#rkp-subs').addEventListener('click',function(e){
   var b=e.target.closest('.rkp-sub');if(!b)return;
   sel.sub=b.dataset.s;
   $$('.rkp-sub').forEach(function(x){x.classList.toggle('on',x===b);});
-  var mock=sel.sub==='__mock',n=mock?Object.keys(BANK[sel.cls]).length*perSub(sel.cls):BANK[sel.cls][sel.sub].length;
-  $('#rkp-lt').textContent='Class '+sel.cls+' : '+(mock?'All Subjects Mock Test':mi(sel.sub)[1]);
-  $('#rkp-lp').innerHTML='<span class="rkp-pill">'+n+' Questions</span><span class="rkp-pill">'+mins(n)+' Minutes</span><span class="rkp-pill">+1 per correct</span><span class="rkp-pill">Options shuffle every time</span>';
+  var chw=$('#rkp-chw'),chs=$('#rkp-ch');
+  if(sel.sub==='__mock'||sel.sub==='__week'){chw.hidden=true;chs.innerHTML='';}
+  else{
+    var cl=chaptersOf(sel.cls,sel.sub);
+    chs.innerHTML='<option value="">Whole subject ('+BANK[sel.cls][sel.sub].length+' questions)</option>'+cl.map(function(x){return '<option value="'+esc(x.k)+'">'+esc(x.k)+(x.h?' / '+esc(x.h):'')+' ('+x.n+')</option>';}).join('');
+    chw.hidden=cl.length<2;
+  }
+  pills();
   var s3=$('#rkp-s3');s3.hidden=false;s3.style.animation='none';void s3.offsetWidth;s3.style.animation='';langUi();
   setTimeout(function(){s3.scrollIntoView({behavior:'smooth',block:'nearest'});},60);
 });
+function curN(){
+  if(sel.sub==='__mock')return Object.keys(BANK[sel.cls]).length*perSub(sel.cls);
+  if(sel.sub==='__week')return weekN(sel.cls);
+  var v=$('#rkp-ch').value;return v?BANK[sel.cls][sel.sub].filter(function(q){return q.ch===v;}).length:BANK[sel.cls][sel.sub].length;
+}
+function pills(){
+  var n=curN(),mock=sel.sub==='__mock',wk=sel.sub==='__week',v=$('#rkp-ch').value;
+  $('#rkp-lt').textContent='Class '+sel.cls+' : '+(mock?'All Subjects Mock Test':wk?'Weekly Test '+isoWeek(new Date()):mi(sel.sub)[1]+(v?' : '+v:''));
+  $('#rkp-lp').innerHTML='<span class="rkp-pill">'+n+' Questions</span><span class="rkp-pill">'+mins(n)+' Minutes</span><span class="rkp-pill">+1 per correct</span><span class="rkp-pill">Options shuffle every time</span>'+(wk?'<span class="rkp-pill">Counts for weekly leaderboard</span>':'');
+}
+$('#rkp-ch').addEventListener('change',pills);
 $('#rkp-lang').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setLang(b.dataset.l);});
 $('#rkp-lgb').addEventListener('click',function(){setLang(LANG==='hi'?'en':'hi');if(S&&!S.done&&$('#rkp-ex').classList.contains('on'))showQ(S.cur,0);});
 langUi();
-$('#rkp-go').addEventListener('click',function(){if(sel.cls&&sel.sub)openTest(buildSet(),false);});
+$('#rkp-go').addEventListener('click',function(){
+  if(!(sel.cls&&sel.sub))return;
+  if(sel.sub==='__week'){var w=weekPick(sel.cls);openTest(shuffleKeep(w.items),false,{cls:sel.cls,mock:true,name:'Weekly Test '+w.wk,weekly:true,wk:w.wk});return;}
+  var v=$('#rkp-ch').value;
+  openTest(buildSet(),false,{cls:sel.cls,mock:sel.sub==='__mock',name:sel.sub==='__mock'?'All Subjects Mock':mi(sel.sub)[1]+(v?' : '+v:'')});
+});
+function shuffleKeep(items){return items.map(function(x){return makeQ(x.q,x.s);});}
 
 function makeQ(src,sub){var idx=shuffle([0,1,2,3]);return {src:src,sub:sub,q:src.q,o:idx.map(function(i){return src.o[i];}),a:idx.indexOf(src.a),e:src.e,ch:src.ch,qh:src.qh,oh:src.oh?idx.map(function(i){return src.oh[i];}):null,eh:src.eh,chh:src.chh};}
 function buildSet(){
   var c=sel.cls,out=[];
   if(sel.sub==='__mock'){Object.keys(BANK[c]).forEach(function(s){shuffle(BANK[c][s]).slice(0,perSub(c)).forEach(function(q){out.push(makeQ(q,s));});});}
-  else{out=shuffle(BANK[c][sel.sub]).map(function(q){return makeQ(q,sel.sub);});}
+  else{var arr=BANK[c][sel.sub],v=$('#rkp-ch').value;if(v)arr=arr.filter(function(q){return q.ch===v;});out=shuffle(arr).map(function(q){return makeQ(q,sel.sub);});}
   return out;
 }
 
@@ -788,7 +832,7 @@ function openTest(set,isRetry,meta){
   var neg=$('#rkp-neg').checked;
   meta=meta||{cls:sel.cls,mock:sel.sub==='__mock',name:sel.sub==='__mock'?'All Subjects Mock':mi(sel.sub)[1]};
   var mock=meta.mock;
-  S={qs:set,n:set.length,ans:set.map(function(){return -1;}),mk:set.map(function(){return false;}),vis:set.map(function(){return false;}),cur:0,neg:neg,mock:mock,mins:mins(set.length),end:0,tmr:null,done:false,w5:false,w1:false,t0:0,cls:meta.cls,subName:meta.name,retry:isRetry,name:lsGet('rkp_name','')};
+  S={qs:set,n:set.length,ans:set.map(function(){return -1;}),mk:set.map(function(){return false;}),vis:set.map(function(){return false;}),cur:0,neg:neg,mock:mock,mins:mins(set.length),end:0,tmr:null,done:false,w5:false,w1:false,t0:0,cls:meta.cls,subName:meta.name,retry:isRetry,weekly:!!meta.weekly,wk:meta.wk||'',name:lsGet('rkp_name','')};
   var lg=$('.nl img');if(lg)$('#rkp-logo').src=lg.src;
   $('#rkp-ins-sub').textContent='Class '+S.cls+'  |  '+S.subName+(isRetry?'  |  Retry of wrong and skipped questions':'');
   var sc=S.neg?'Each wrong answer: -0.25 mark.':'No negative marking.';
@@ -959,7 +1003,7 @@ function finish(){
     var a=R.ans[i],st=a<0?'s':(a===q.a?'c':'w');
     if(st==='c')cor++;else if(st==='w')wr++;else sk++;
     var key=R.mock?mi(q.sub)[1]+' : '+q.ch:q.ch;
-    by[key]=by[key]||{c:0,t:0};by[key].t++;if(st==='c')by[key].c++;
+    by[key]=by[key]||{c:0,t:0,sub:q.sub,ch:q.ch};by[key].t++;if(st==='c')by[key].c++;
     rows.push(st);
   });
   var score=cor-(R.neg?wr*0.25:0),pct=Math.max(0,score/R.n),acc=cor+wr?Math.round(cor/(cor+wr)*100):0;
@@ -968,8 +1012,8 @@ function finish(){
   var P=Math.round(pct*100);
   var msg=P>=90?'Outstanding performance! Keep this level up.':P>=75?'Very good! A little more practice and you will be at the top.':P>=50?'Good effort. Revise the weak chapters shown below and try again.':'Do not worry. Practice is how everyone improves. Revise the weak chapters and retry.';
   var hist=lsGet('rkp_hist',[]);hist.unshift({t:Date.now(),c:R.cls,s:R.subName,sc:score,n:R.n});lsSet('rkp_hist',hist.slice(0,20));
-  var bars=Object.keys(by).map(function(k){return {k:k,p:by[k].c/by[k].t,c:by[k].c,t:by[k].t};}).sort(function(a,b){return a.p-b.p;});
-  var barH=bars.slice(0,14).map(function(b){var col=b.p>=.75?'#1fa65a':b.p>=.5?'#e0a100':'#e5533d';return '<div class="rkp-bar"><span>'+esc(b.k)+'</span><div class="rkp-bt"><i data-w="'+Math.round(b.p*100)+'" style="background:'+col+'"></i></div><em style="color:'+col+'">'+b.c+'/'+b.t+'</em></div>';}).join('');
+  var bars=Object.keys(by).map(function(k){return {k:k,p:by[k].c/by[k].t,c:by[k].c,t:by[k].t,sub:by[k].sub,ch:by[k].ch};}).sort(function(a,b){return a.p-b.p;});
+  var barH=bars.slice(0,14).map(function(b){var col=b.p>=.75?'#1fa65a':b.p>=.5?'#e0a100':'#e5533d';return '<div class="rkp-bar"><span>'+esc(b.k)+(b.p<.8?' <a class="rkp-nl" href="notes.html?c='+encodeURIComponent(R.cls)+'&s='+encodeURIComponent(b.sub)+'&ch='+encodeURIComponent(b.ch)+'" target="_blank" rel="noopener">Read notes</a>':'')+'</span><div class="rkp-bt"><i data-w="'+Math.round(b.p*100)+'" style="background:'+col+'"></i></div><em style="color:'+col+'">'+b.c+'/'+b.t+'</em></div>';}).join('');
   var L=['A','B','C','D'];
   function buildRev(){return R.qs.map(function(q,i){
     var st=rows[i],a=R.ans[i];
@@ -980,6 +1024,11 @@ function finish(){
   var revH=buildRev();
   var wa='https://wa.me/?text='+encodeURIComponent('I scored '+nfmt(score)+'/'+R.n+' in the Class '+R.cls+' '+R.subName+' practice test at RK Ranjan Classes, Arrah. Try it free: '+location.href.split('#')[0]+'#practice');
   var wrongCount=wr+sk;
+  var weak=bars.filter(function(b){return b.p<.75;}).slice(0,3).map(function(b){return b.k;});
+  var who=(window.RKAccount&&RKAccount.name&&RKAccount.name())||R.name;
+  var rep='RK Ranjan Classes, Arrah - Practice Report\nStudent: '+who+' (Class '+R.cls+')\nTest: '+R.subName+(R.weekly?' (Weekly Test)':'')+'\nScore: '+nfmt(score)+'/'+R.n+' ('+P+'%)\nCorrect '+cor+', Wrong '+wr+', Skipped '+sk+'\nTime: '+tt+'\n'+(weak.length?'Needs revision: '+weak.join(', ')+'\n':'Strong in all chapters of this test.\n')+'Practice free: '+location.href.split('#')[0].replace(/[^\/]*$/,'')+'practice.html';
+  var parWa='https://wa.me/?text='+encodeURIComponent(rep);
+  var certBtn=(P>=75&&window.RKCert)?'<button type="button" class="rkp-b sv" id="rkp-bCert">🎓 Get Numbered Certificate</button>':'';
   $('#rkp-rw').innerHTML=
    '<div class="rkp-rh"><div class="rkp-ring"><svg viewBox="0 0 120 120"><defs><linearGradient id="rkpGr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ef5b0"/><stop offset="1" stop-color="#8fc0ff"/></linearGradient></defs><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="rkp-fg" cx="60" cy="60" r="52"/></svg><div><b id="rkp-sc">0</b><small>out of '+R.n+'</small></div></div>'+
    '<div><h2>Test Submitted, '+esc(R.name)+'!</h2><p>'+msg+'</p><div class="rkp-rm"><span>Class '+R.cls+'</span><span>'+esc(R.subName)+'</span><span>Time taken '+tt+'</span><span>'+P+'%</span></div></div></div>'+
@@ -987,7 +1036,7 @@ function finish(){
    '<div class="rkp-rs4"><div class="rkp-sc c" style="--d:1"><b id="rkp-r1">0</b><small>Correct</small></div><div class="rkp-sc w" style="--d:2"><b id="rkp-r2">0</b><small>Wrong</small></div><div class="rkp-sc s" style="--d:3"><b id="rkp-r3">0</b><small>Skipped</small></div><div class="rkp-sc a" style="--d:4"><b id="rkp-r4">0</b><small>Accuracy % (of attempted)</small></div></div>'+
    '<div class="rkp-rc"><h3>Chapter wise performance</h3><div class="hint">Weakest areas are shown first. Revise these chapters.</div>'+barH+'</div>'+
    (P<75?'<div class="rkp-cta"><span><b>Doubts remain?</b> Join RK Ranjan Classes for concept based teaching, regular tests and a free demo class.</span><a class="btn btn-g" href="tel:+919693966317" style="font-size:13px;padding:9px 16px;">📞 Call 96939 66317</a></div>':'')+
-   '<div class="rkp-act"><button type="button" class="rkp-b sv" id="rkp-bRev">📋 Review Answers</button><button type="button" class="rkp-b sb" id="rkp-bRe"'+(wrongCount?'':' disabled')+'>🔁 Retry Wrong &amp; Skipped ('+wrongCount+')</button><button type="button" class="rkp-b ca" id="rkp-bNew">New Test</button><a class="rkp-b wa" href="'+wa+'" target="_blank" rel="noopener" style="text-decoration:none">Share on WhatsApp</a><button type="button" class="rkp-b cl" id="rkp-bClose">Close</button></div>'+
+   '<div class="rkp-act"><button type="button" class="rkp-b sv" id="rkp-bRev">📋 Review Answers</button><button type="button" class="rkp-b sb" id="rkp-bRe"'+(wrongCount?'':' disabled')+'>🔁 Retry Wrong &amp; Skipped ('+wrongCount+')</button><button type="button" class="rkp-b ca" id="rkp-bNew">New Test</button><a class="rkp-b wa" href="'+wa+'" target="_blank" rel="noopener" style="text-decoration:none">Share on WhatsApp</a>'+certBtn+'<a class="rkp-b wa" href="'+parWa+'" target="_blank" rel="noopener" style="text-decoration:none">👪 Send Report to Parent</a><button type="button" class="rkp-b cl" id="rkp-bClose">Close</button></div>'+
    '<div class="rkp-tabs" id="rkp-rvTop"><h3>Answer Review</h3><button type="button" class="rkp-tb on" data-f="all">All ('+R.n+')</button><button type="button" class="rkp-tb" data-f="c">Correct ('+cor+')</button><button type="button" class="rkp-tb" data-f="w">Wrong ('+wr+')</button><button type="button" class="rkp-tb" data-f="s">Skipped ('+sk+')</button><button type="button" class="rkp-tb lg" id="rkp-rvLang">'+(LANG==='hi'?'English':'हिंदी')+'</button></div><div id="rkp-rvl">'+revH+'</div>';
   stage('rs');$('#rkp-rs').scrollTop=0;
   requestAnimationFrame(function(){requestAnimationFrame(function(){
@@ -996,7 +1045,7 @@ function finish(){
     $$('.rkp-bt i').forEach(function(i){i.style.width=i.dataset.w+'%';});
   });});
   if(P>=75)confetti();
-  var payload={t:Date.now(),cls:R.cls,sub:R.subName,mock:R.mock,n:R.n,score:score,correct:cor,wrong:wr,skipped:sk,secs:secs,mins:R.mins,neg:R.neg,pct:P,
+  var payload={t:Date.now(),cls:R.cls,sub:R.subName,mock:R.mock,n:R.n,score:score,correct:cor,wrong:wr,skipped:sk,secs:secs,mins:R.mins,neg:R.neg,pct:P,weekly:!!R.weekly,wk:R.wk||'',
     chapters:bars.slice(0,40).map(function(b){return {k:b.k,c:b.c,t:b.t};})};
   if(window.RKAccount&&RKAccount.saveResult){
     $('#rkp-save').innerHTML='<div class="rkp-sv0">Saving your score...</div>';
@@ -1005,6 +1054,13 @@ function finish(){
   }
   $('#rkp-bRev').onclick=function(){$('#rkp-rvTop').scrollIntoView({behavior:'smooth'});};
   $('#rkp-bClose').onclick=closeAll;
+  var cb=$('#rkp-bCert');if(cb)cb.onclick=function(){
+    var go=function(no){RKCert.download({name:who,cls:R.cls,sub:R.subName,pct:P,score:nfmt(score),n:R.n,no:no});};
+    if(R.certNo){go(R.certNo);return;}
+    if(!(window.RKAccount&&RKAccount.me&&RKAccount.me())){alert('Certificate ke liye pehle free sign up / login karein. Certificate par aapka numbered ID aata hai.');if(window.RKAccount)RKAccount.openSignup();return;}
+    cb.disabled=true;var t0=cb.textContent;cb.textContent='Preparing...';
+    RKAccount.issueCert({name:who,cls:R.cls,sub:R.subName,pct:P}).then(function(no){R.certNo=no;cb.disabled=false;cb.textContent=t0;go(no);}).catch(function(){cb.disabled=false;cb.textContent=t0;alert('Certificate number nahi ban paya. Internet check karke dobara try karein.');});
+  };
   $('#rkp-bNew').onclick=function(){closeAll();var s=$('#practice');if(s)s.scrollIntoView({behavior:'smooth'});};
   $('#rkp-bRe').onclick=function(){
     var set=[];R.qs.forEach(function(q,i){if(rows[i]!=='c')set.push(makeQ(q.src,q.sub));});
@@ -1034,5 +1090,17 @@ function confetti(){
     if(t-t0<4500)requestAnimationFrame(f);else ctx.clearRect(0,0,cv.width,cv.height);
   })(t0);
 }
+/* open straight to a class, subject and chapter from a link like practice.html?c=10&s=Maths&ch=Real%20Numbers */
+(function(){
+  var q=new URLSearchParams(location.search),c=q.get('c');
+  if(!c||!BANK[c])return;
+  var b=$('.rkp-cls[data-c="'+c+'"]');if(!b)return;b.click();
+  var s=q.get('s'),ch=q.get('ch');if(!s)return;
+  var t=0;(function w(){
+    var sb=$$('.rkp-sub').filter(function(x){return x.dataset.s===s;})[0];
+    if(sb){sb.click();if(ch){$('#rkp-ch').value=ch;pills();}setTimeout(function(){var s3=$('#rkp-s3');if(s3)s3.scrollIntoView({behavior:'smooth',block:'center'});},350);}
+    else if(t++<40)setTimeout(w,100);
+  })();
+})();
 })();
 

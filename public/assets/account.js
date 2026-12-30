@@ -14,7 +14,7 @@ var CFG=window.RK_FIREBASE_CONFIG||{};
 var READY=!!(CFG.apiKey&&CFG.projectId&&String(CFG.apiKey).indexOf('PASTE')<0);
 var DOM='students.rkranjanclasses.in';
 var SDK='https://www.gstatic.com/firebasejs/10.12.2/';
-var fbP=null,me=null,pending=null,inflight=null,authReady=null;
+var fbP=null,me=null,pending=null,inflight=null,authReady=null,signing=false;
 var ICON='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>';
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -70,6 +70,7 @@ function onAuth(user){
   return p;
 }
 function doAuth(user){
+  if(signing)return Promise.resolve();
   return load().then(function(fb){
     if(!user||!isStudentMail(user.email)){me=null;if(!user)lsSet('rka_hint',null);refreshUI();return;}
     var id=idFromMail(user.email);
@@ -100,6 +101,53 @@ function login(idRaw,pass){
     }).then(function(){return onAuth(fb.auth.currentUser);});
   },function(){throw {msg:'Could not connect. Please check your internet.'};});
 }
+function signUp(o){
+  var id=norm(o.id),name=String(o.name||'').replace(/\s+/g,' ').trim(),pass=String(o.pass||''),ph=String(o.phone||'').replace(/\D/g,'');
+  if(name.length<2)return Promise.reject({msg:'Please enter your full name. अपना पूरा नाम लिखें।'});
+  if(['6','7','8','9','10','11','12'].indexOf(o.cls)<0)return Promise.reject({msg:'Please choose your class. अपनी class चुनें।'});
+  if(!o.board)return Promise.reject({msg:'Please choose your board. Board चुनें।'});
+  if(!/^[6-9][0-9]{9}$/.test(ph))return Promise.reject({msg:'Enter a valid 10 digit mobile number. सही 10 अंकों का मोबाइल नंबर भरें।'});
+  if(!/^[a-z0-9_]{3,20}$/.test(id)||id!==String(o.id).toLowerCase())return Promise.reject({msg:'Student ID: 3 to 20 letters, numbers or underscore, no spaces.'});
+  if(pass.length<6)return Promise.reject({msg:'Password needs at least 6 characters. Password कम से कम 6 अक्षर का रखें।'});
+  var email=id+'.v1@'+DOM,now=Date.now(),user=null;
+  return load().then(function(fb){
+    var F=fb.F;
+    return F.getDoc(F.doc(fb.db,'loginmap',id)).then(function(m){
+      if(m.exists())throw {msg:'This Student ID is already taken. Please choose another. यह ID पहले से है।'};
+      signing=true;
+      return fb.A.createUserWithEmailAndPassword(fb.auth,email,pass);
+    }).then(function(c){
+      user=c.user;
+      var b=F.writeBatch(fb.db);
+      b.set(F.doc(fb.db,'students',id),{id:id,name:name,cls:o.cls,board:o.board,school:String(o.school||'').trim().slice(0,80),phone:ph,src:'self',uid:user.uid,ver:1,active:true,xp:0,streak:0,lastDay:'',tests:0,correct:0,attempted:0,best:0,badges:[],createdAt:now,updatedAt:now});
+      b.set(F.doc(fb.db,'board',id),{name:name,cls:o.cls,xp:0,tests:0,streak:0,updatedAt:now});
+      b.set(F.doc(fb.db,'loginmap',id),{email:email});
+      b.set(F.doc(fb.db,'mobiles',ph),{uid:user.uid,id:id});
+      return b.commit();
+    }).then(function(){signing=false;return onAuth(fb.auth.currentUser);},function(e){
+      signing=false;
+      var rm=user?user.delete().catch(function(){}).then(function(){return fb.A.signOut(fb.auth).catch(function(){});}):Promise.resolve();
+      return rm.then(function(){
+        if(e&&e.msg)throw e;
+        if(e&&e.code==='auth/email-already-in-use')throw {msg:'This Student ID is already taken. Please choose another. यह ID पहले से है।'};
+        if(e&&e.code==='auth/weak-password')throw {msg:'Password is too weak. Use at least 6 characters.'};
+        if(e&&e.code==='auth/too-many-requests')throw {msg:'Too many attempts. Please wait a few minutes and try again.'};
+        if(e&&e.code==='auth/network-request-failed')throw {msg:'No internet. Please check your connection.'};
+        if(e&&e.code==='permission-denied')throw {msg:'Could not create the account. This mobile number may already be registered. Please login, or call the institute. यह मोबाइल पहले से रजिस्टर हो सकता है।'};
+        throw {msg:'Could not create the account. Please try again.'};
+      });
+    });
+  },function(){throw {msg:'Could not connect. Please check your internet.'};});
+}
+function changePw(np){
+  return load().then(function(fb){
+    if(!fb.auth.currentUser)throw {msg:'Please login again.'};
+    return fb.A.updatePassword(fb.auth.currentUser,np).catch(function(e){
+      if(e&&e.code==='auth/requires-recent-login')throw {msg:'For safety, please logout, login again and then change your password.'};
+      throw {msg:'Could not change the password. Try again.'};
+    });
+  });
+}
 function logout(){
   return load().then(function(fb){return fb.A.signOut(fb.auth);}).then(function(){
     me=null;lsSet('rka_hint',null);closeDash();refreshUI();toast('You have been logged out.');
@@ -125,7 +173,9 @@ function saveResult(r){
       return F.addDoc(F.collection(db,'students',id,'results'),r).then(function(){
         return F.updateDoc(F.doc(db,'students',id),np);
       }).then(function(){
-        return F.updateDoc(F.doc(db,'board',id),{xp:np.xp,tests:np.tests,streak:np.streak,updatedAt:np.updatedAt});
+        var bu={xp:np.xp,tests:np.tests,streak:np.streak,updatedAt:np.updatedAt};
+        if(r.weekly&&r.wk){return F.getDoc(F.doc(db,'board',id)).then(function(bs){var bd=bs.exists()?bs.data():{};if(bd.wk!==r.wk||(bd.wpct||0)<r.pct){bu.wk=r.wk;bu.wpct=r.pct;}return F.updateDoc(F.doc(db,'board',id),bu);});}
+        return F.updateDoc(F.doc(db,'board',id),bu);
       }).then(function(){
         for(var k in np)me[k]=np[k];
         refreshUI();
@@ -137,7 +187,9 @@ function saveResult(r){
 
 /* ---------- navbar chip, strip, menu ---------- */
 function hint(){return me||lsGet('rka_hint');}
+var lastId='?';
 function refreshUI(){
+  var cid=me?me.id:'';if(cid!==lastId){lastId=cid;setTimeout(function(){try{window.dispatchEvent(new Event('rka-auth'));}catch(e){}},0);}
   var u=hint(),b=$('#rka-btn'),m=$('#rka-mbtn');
   if(b){
     if(u&&u.name){b.innerHTML='<span class="rka-av">'+esc(u.name.charAt(0).toUpperCase())+'</span><span class="rka-nm">'+esc(first(u.name))+'</span>';b.classList.add('in');b.setAttribute('aria-label','Open my dashboard');}
@@ -150,7 +202,7 @@ function refreshUI(){
     else{
       s.hidden=false;
       if(u&&u.name)s.innerHTML='<div><b>Welcome back, '+esc(first(u.name))+'</b><span>Your scores are saved automatically.</span></div><button type="button" class="rka-sb" data-a="dash">My Dashboard</button>';
-      else s.innerHTML='<div><b>Login to save your scores</b><span>Keep your marks, XP, streak and class rank in one place.</span></div><button type="button" class="rka-sb" data-a="login">Student Login</button>';
+      else s.innerHTML='<div><b>Login to save your scores</b><span>Keep your marks, XP, streak and class rank in one place.</span></div><button type="button" class="rka-sb" data-a="login">Student Login</button><button type="button" class="rka-sb" data-a="up" style="margin-left:6px">Sign up free</button>';
     }
   }
 }
@@ -172,7 +224,7 @@ function mount(){
   var card=$('.rkp-card');
   if(card&&!$('#rka-strip')){
     var s=document.createElement('div');s.id='rka-strip';s.className='rka-strip';
-    s.addEventListener('click',function(e){var x=e.target.closest('[data-a]');if(!x)return;if(x.dataset.a==='dash')openDashboard();else openLogin();});
+    s.addEventListener('click',function(e){var x=e.target.closest('[data-a]');if(!x)return;if(x.dataset.a==='dash')openDashboard();else if(x.dataset.a==='up')openLogin('up');else openLogin();});
     card.parentNode.insertBefore(s,card);
   }
   refreshUI();
@@ -186,10 +238,10 @@ function toast(msg){
 
 /* ---------- login modal ---------- */
 function lock(on){document.documentElement.style.overflow=on?'hidden':'';}
-function openLogin(){
+function openLogin(k){window.__rkTab=k||null;
   var o=$('#rka-lg');if(!o)return;
   $('#rka-err').hidden=true;$('#rka-pw').value='';
-  $('#rka-form').hidden=!READY;$('#rka-off').hidden=READY;
+  $('#rka-off').hidden=READY;tab(window.__rkTab||'in');window.__rkTab=null;
   o.hidden=false;lock(true);
   if(READY)setTimeout(function(){$('#rka-id').focus();},120);
 }
@@ -210,6 +262,36 @@ function bindLogin(){
       er.textContent=(e2&&e2.msg)||'Something went wrong. Please try again.';er.hidden=false;
       var c=$('.rka-card',$('#rka-lg'));c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
     });
+  });
+}
+
+/* ---------- sign up tab ---------- */
+var CAP=0,openedAt=0;
+function newCap(){var a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8);CAP=a+b;$('#rku-ql').textContent='Robot check: what is '+a+' + '+b+' ?';$('#rku-q').value='';}
+function tab(k){
+  var up=k==='up';
+  $$('.rka-tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===k);});
+  $('#rka-form').hidden=up||!READY;$('#rka-help1').hidden=up;$('#rka-sub1').hidden=up;$('#rka-upw').hidden=!up||!READY;
+  $('#rka-lt').textContent=up?'Create Student Account':'Student Login';
+  if(up){newCap();openedAt=Date.now();}
+}
+function bindSignup(){
+  $$('[data-tab]',$('#rka-lg')).forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();tab(b.dataset.tab);});});
+  $('#rku-eye').addEventListener('click',function(){var i=$('#rku-p'),s=i.type==='password';i.type=s?'text':'password';this.textContent=s?'Hide':'Show';});
+  $('#rka-id').addEventListener('input',function(){var a=$('#rka-fp');if(a)a.href='https://wa.me/919693966317?text='+encodeURIComponent('Hello RK Ranjan Classes, I forgot my password. My Student ID is '+norm(this.value)+'.');});
+  $('#rka-upf').addEventListener('submit',function(e){
+    e.preventDefault();
+    var btn=$('#rku-go'),er=$('#rku-err');er.hidden=true;
+    function bad(m){er.textContent=m;er.hidden=false;var c=$('.rka-card',$('#rka-lg'));c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');}
+    if($('#rku-h').value)return;
+    if(String($('#rku-q').value).trim()!==String(CAP)){bad('Robot check answer is wrong. Please try again. जवाब गलत है।');newCap();return;}
+    if(Date.now()-openedAt<4000){bad('Please check your details and press the button again.');return;}
+    btn.disabled=true;btn.textContent='Creating account...';
+    signUp({name:$('#rku-n').value,cls:$('#rku-c').value,board:$('#rku-b').value,phone:$('#rku-m').value,school:$('#rku-s').value,id:$('#rku-i').value,pass:$('#rku-p').value}).then(function(){
+      btn.disabled=false;btn.textContent='Create my account';
+      if(me){closeLogin();toast('Welcome, '+first(me.name)+'! Your Student ID is '+me.id);try{localStorage.setItem('rkp_name',JSON.stringify(me.name));}catch(x){}}
+      else bad('Account created but could not open. Please login.');
+    },function(e2){btn.disabled=false;btn.textContent='Create my account';bad((e2&&e2.msg)||'Something went wrong. Please try again.');newCap();});
   });
 }
 
@@ -283,10 +365,11 @@ function renderDash(res,bd){
   if(rank>10)h+='<div class="rka-lr me"><span class="n">'+rank+'</span><b>'+esc(p.name)+' (You)</b><em>'+xp+' XP</em></div>';
   if(!top.length)h+='<p class="rka-emp">No one has practised in your class yet. Be the first.</p>';
   h+='</div></div>';
-  h+='<div class="rka-acts"><button type="button" class="rka-pb" id="rka-prac">Practice now</button><button type="button" class="rka-lo" id="rka-logout">Logout</button></div>';
+  h+='<div class="rka-acts"><button type="button" class="rka-pb" id="rka-prac">Practice now</button><button type="button" class="rka-lo" id="rka-cpw">Change password</button><button type="button" class="rka-lo" id="rka-logout">Logout</button></div>';
   var body=$('#rka-dbody');body.innerHTML=h;body.scrollTop=0;
   $('#rka-prac').onclick=function(){closeDash();var s=$('#practice');if(s)s.scrollIntoView({behavior:'smooth'});else location.href='practice.html';};
   $('#rka-logout').onclick=function(){logout();};
+  $('#rka-cpw').onclick=function(){var np=window.prompt('Enter a new password (at least 6 characters)\nनया password लिखें (कम से कम 6 अक्षर)');if(!np)return;if(np.length<6){toast('Password needs at least 6 characters.');return;}changePw(np).then(function(){toast('Password changed.');},function(e){toast((e&&e.msg)||'Could not change password.');});};
   requestAnimationFrame(function(){requestAnimationFrame(function(){
     $$('[data-w]',body).forEach(function(i){i.style.width=i.dataset.w+'%';});
     $$('[data-h]',body).forEach(function(i){i.style.height=i.dataset.h+'%';});
@@ -301,10 +384,28 @@ document.addEventListener('keydown',function(e){
   if(!$('#rka-lg').hidden)closeLogin();else if(!$('#rka-db').hidden)closeDash();
 });
 
-mount();bindLogin();bindDash();
+mount();bindLogin();bindSignup();bindDash();
 window.RKAccount={
   ready:READY,
   name:function(){return me?me.name:null;},
+  me:function(){return me;},
+  openSignup:function(){openLogin('up');},
+  issueCert:function(info){
+    if(!me)return Promise.reject({msg:'login'});
+    return load().then(function(fb){
+      var F=fb.F,mref=F.doc(fb.db,'meta','certs'),no='';
+      return F.runTransaction(fb.db,function(t){
+        return t.get(mref).then(function(m){
+          var n=m.exists()?(m.data().n||0)+1:1;
+          no='RKRC-PTC-'+(n<10?'0'+n:String(n));
+          if(m.exists())t.update(mref,{n:n});else t.set(mref,{n:1});
+          t.set(F.doc(fb.db,'certs',no),{no:no,sid:me.id,name:String(info.name||'').slice(0,60),cls:String(info.cls||''),sub:String(info.sub||'').slice(0,60),pct:Math.round(info.pct),at:Date.now(),uid:fb.auth.currentUser.uid});
+        });
+      }).then(function(){return no;});
+    });
+  },
+  ready_:function(){return authReady||Promise.resolve();},
+  getBoard:function(cls){return load().then(function(fb){return fb.F.getDocs(fb.F.query(fb.F.collection(fb.db,'board'),fb.F.where('cls','==',String(cls)),fb.F.limit(300)));}).then(function(s){var a=[];s.forEach(function(d){var v=d.data();v.id=d.id;a.push(v);});return a;});},
   openLogin:openLogin,
   openDashboard:openDashboard,
   toggle:function(){navClick();},

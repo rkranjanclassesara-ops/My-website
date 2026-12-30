@@ -82,6 +82,7 @@ pre{background:#f4f8f5;border-radius:10px;padding:10px;font-size:12.5px;overflow
       <div><label for="fc" style="margin-top:0">Class</label><select id="fc"><option value="">Choose class</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
       <div><label for="fs" style="margin-top:0">Search name or ID</label><input id="fs" placeholder="Type to filter"/></div>
       <button class="btn p" id="fl">Load students</button>
+      <button class="btn o" id="fn">Latest sign ups (all classes)</button>
       <button class="btn o" id="fd" hidden>Download CSV</button>
     </div><div class="note">Loading one class at a time keeps the free Firebase quota safe.</div><div class="msg e" id="fe" hidden></div></div>
     <div class="sum" id="sum" hidden></div>
@@ -235,9 +236,9 @@ $('#bg').addEventListener('click',function(){
 function ago(t){if(!t)return 'never';var d=Math.floor((Date.now()-t)/86400000);return d<=0?'today':d===1?'yesterday':d+' days ago';}
 function draw(){
   var q=$('#fs').value.trim().toLowerCase();
-  var list=rows.filter(function(s){return !q||s.name.toLowerCase().indexOf(q)>=0||s.id.indexOf(q)>=0;}).sort(function(a,b){return (b.xp||0)-(a.xp||0);});
+  var list=rows.filter(function(s){return !q||s.name.toLowerCase().indexOf(q)>=0||s.id.indexOf(q)>=0||String(s.phone||'').indexOf(q)>=0;});if(cur!=='new')list.sort(function(a,b){return (b.xp||0)-(a.xp||0);});
   $('#ls2').innerHTML=list.map(function(s){
-    return '<div class="s'+(s.active===false?' off':'')+'" data-id="'+esc(s.id)+'"><h3><span>'+esc(s.name)+'</span><em>Class '+esc(s.cls)+'</em></h3><p>ID: <b>'+esc(s.id)+'</b>'+(s.phone?'  |  '+esc(s.phone):'')+'<br/>'+(s.xp||0)+' XP  |  '+(s.tests||0)+' tests  |  streak '+(s.streak||0)+'<br/>Last practice: '+ago(s.updatedAt&&s.tests?s.updatedAt:0)+(s.active===false?'<br/><b style="color:#9b2a1a">Disabled</b>':'')+'</p><div class="a"><button class="btn o sm" data-a="res">Results</button><button class="btn o sm" data-a="pw">Reset password</button><button class="btn d sm" data-a="tg">'+(s.active===false?'Enable':'Disable')+'</button></div></div>';
+    return '<div class="s'+(s.active===false?' off':'')+'" data-id="'+esc(s.id)+'"><h3><span>'+esc(s.name)+'</span><em>Class '+esc(s.cls)+'</em></h3><p>ID: <b>'+esc(s.id)+'</b>'+(s.phone?'  |  '+esc(s.phone):'')+(s.board?'<br/>'+esc(s.board)+(s.school?'  |  '+esc(s.school):''):'')+(s.src==='self'?'<br/><b style="color:#12803f">Self sign up'+(s.createdAt?' | '+new Date(s.createdAt).toLocaleDateString('en-IN'):'')+'</b>':'')+'<br/>'+(s.xp||0)+' XP  |  '+(s.tests||0)+' tests  |  streak '+(s.streak||0)+'<br/>Last practice: '+ago(s.updatedAt&&s.tests?s.updatedAt:0)+(s.active===false?'<br/><b style="color:#9b2a1a">Disabled</b>':'')+'</p><div class="a"><button class="btn o sm" data-a="res">Results</button><button class="btn o sm" data-a="pw">Reset password</button><button class="btn d sm" data-a="tg">'+(s.active===false?'Enable':'Disable')+'</button></div></div>';
   }).join('')||'<p class="note" style="margin-top:14px">No student found.</p>';
 }
 $('#fl').addEventListener('click',function(){
@@ -250,9 +251,18 @@ $('#fl').addEventListener('click',function(){
     $('#fd').hidden=!rows.length;draw();
   }).catch(function(){say($('#fe'),'Could not load. Check your internet and that you are logged in as admin.');}).then(function(){b.disabled=false;});
 });
+$('#fn').addEventListener('click',function(){
+  var b=this;b.disabled=true;say($('#fe'),'');
+  load().then(function(f){return f.F.getDocs(f.F.query(f.F.collection(f.db,'students'),f.F.orderBy('createdAt','desc'),f.F.limit(200)));}).then(function(snap){
+    rows=[];snap.forEach(function(d){var v=d.data();v.id=d.id;rows.push(v);});cur='new';
+    var self=rows.filter(function(s){return s.src==='self';}).length,wk=rows.filter(function(s){return s.createdAt&&Date.now()-s.createdAt<7*86400000;}).length;
+    $('#sum').hidden=false;$('#sum').innerHTML='<div><b>'+rows.length+'</b><small>Latest students</small></div><div><b>'+self+'</b><small>Self sign ups</small></div><div><b>'+wk+'</b><small>Joined in 7 days</small></div>';
+    $('#fd').hidden=!rows.length;draw();
+  }).catch(function(){say($('#fe'),'Could not load. Check your internet and that you are logged in as admin.');}).then(function(){b.disabled=false;});
+});
 $('#fs').addEventListener('input',draw);
 $('#fd').addEventListener('click',function(){
-  dl('class-'+cur+'-students.csv',csv([['id','name','class','parent_phone','xp','tests','streak','active']].concat(rows.map(function(s){return [s.id,s.name,s.cls,s.phone||'',s.xp||0,s.tests||0,s.streak||0,s.active===false?'no':'yes'];}))));
+  dl((cur==='new'?'latest-signups':'class-'+cur+'-students')+'.csv',csv([['id','name','class','board','school','mobile','source','joined','xp','tests','streak','active']].concat(rows.map(function(s){return [s.id,s.name,s.cls,s.board||'',s.school||'',s.phone||'',s.src==='self'?'self sign up':'admin',s.createdAt?new Date(s.createdAt).toLocaleDateString('en-IN'):'',s.xp||0,s.tests||0,s.streak||0,s.active===false?'no':'yes'];}))));
 });
 $('#ls2').addEventListener('click',function(e){
   var b=e.target.closest('[data-a]');if(!b)return;

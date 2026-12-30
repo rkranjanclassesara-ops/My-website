@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Weekly Test Leaderboard | RK Ranjan Classes, Arrah</title>
+<meta name="description" content="Class wise weekly test leaderboard and XP ranking for students of RK Ranjan Classes, Arrah."/>
+<meta name="theme-color" content="#040b1c"/>
+<link rel="icon" href="image/logo.webp" type="image/webp"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://cdn.jsdelivr.net"/><link rel="preconnect" href="https://cdnjs.cloudflare.com"/><link rel="preconnect" href="https://unpkg.com"/>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Serif+Devanagari:wght@700&display=swap" rel="stylesheet"/>
+<script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.4"></script>
+<style type="text/tailwindcss">@layer theme, base, components, utilities;@import "tailwindcss/theme.css" layer(theme);@import "tailwindcss/utilities.css" layer(utilities);</style>
+<script defer src="https://unpkg.com/lucide@0.451.0/dist/umd/lucide.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.8.1/vanilla-tilt.min.js"></script>
+<link rel="stylesheet" href="assets/site.css"/><link rel="stylesheet" href="assets/pages.css"/>
+</head><body class="sub">
+<canvas id="bg3d" aria-hidden="true"></canvas><div class="vig" aria-hidden="true"></div>
+<div id="sp"></div>
+<nav id="nav"><a class="nl" href="index.html"><img src="image/logo.webp" alt="RK Ranjan Classes logo" width="42" height="42"/><div class="nlt"><strong>RK Ranjan Classes</strong><span>Arrah, Bihar &middot; Since 2020</span></div></a>
+<div class="nm" id="nm"><a href="index.html">Home</a><a href="about.html">About</a><a href="courses.html">Courses</a><a href="fee.html">Fee</a><a href="practice.html" class="rkp-nav">Practice Test</a><a href="notes.html">Notes</a><a href="gallery.html">Gallery</a><a href="reviews.html">Reviews</a><a href="founder.html">Founder</a><a href="donate.html">Donate</a><a href="contact.html">Contact</a></div>
+<div class="nr"><a class="cta-nav" href="contact.html">Free Demo</a><button class="hbg" id="hbg" type="button" aria-label="Menu"><span></span><span></span><span></span></button></div></nav>
+<main><header class="ph solo" data-scene="toppers"><div class="mw"><div class="phl"><div class="crumb"><a href="index.html">Home</a><span>/</span><span>Leaderboard</span></div><span class="tag">Weekly test and class ranks</span><h1 class="st">Who is on <em>top</em> this week?</h1><p class="lead">Take the Weekly Test, score high and see your name on the class leaderboard. Everyone in a class gets the same questions each week.</p><div class="hbtns btnrow"><a class="btn btn-w" href="practice.html"><i data-lucide="trophy"></i> Take the Weekly Test</a></div><div class="pills"><span class="pill"><b>New test</b> every week</span><span class="pill"><b>Class wise</b> ranking</span><span class="pill"><b>75%+</b> gets a certificate</span></div></div></div></header>
+<section class="sec" data-scene="enquire"><div class="mw"><div class="rkp-card lbd rv"><h3 class="rkp-step"><span>1</span>Class</h3><div class="rkp-classes" id="lb-classes"></div>
+<div class="lb-tabs" id="lb-mode"><button type="button" class="on" data-m="week">This week (<span id="lb-wk"></span>)</button><button type="button" data-m="xp">All time XP</button></div>
+<div id="lb-body"><p class="lb-emp">Loading...</p></div></div></div></section>
+</main>
+<footer><div class="mw"><div class="fgr"><div class="fc0"><div class="nl"><img src="image/logo.webp" alt="" width="42" height="42"/><div class="nlt"><strong>RK Ranjan Classes</strong><span>Learn and Grow &middot; Since 2020</span></div></div>
+<p>Arrah's trusted coaching institute. 3800+ students. Expert CBSE and Bihar Board coaching, Class 6 to 12.</p><div class="soc"><a href="https://www.instagram.com/rkranjanclasses/" target="_blank" rel="noopener"><i data-lucide="instagram"></i> Instagram</a><a href="https://www.facebook.com/rkranjanclasses/" target="_blank" rel="noopener"><i data-lucide="facebook"></i> Facebook</a><a href="https://wa.me/919693966317" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> WhatsApp</a></div></div>
+<div><h4>Quick Links</h4><ul class="ql"><li><a href="index.html"><i data-lucide="home"></i>Home</a></li><li><a href="about.html"><i data-lucide="info"></i>About Us</a></li><li><a href="courses.html"><i data-lucide="book-open"></i>Courses</a></li><li><a href="fee.html"><i data-lucide="wallet"></i>Fee Structure</a></li><li><a href="practice.html"><i data-lucide="pen-line"></i>Practice Test</a></li><li><a href="notes.html"><i data-lucide="notebook-pen"></i>Free Notes</a></li><li><a href="leaderboard.html"><i data-lucide="trophy"></i>Leaderboard</a></li><li><a href="doubt.html"><i data-lucide="message-circle-question"></i>Doubt Box</a></li><li><a href="gallery.html"><i data-lucide="images"></i>Gallery</a></li><li><a href="reviews.html"><i data-lucide="star"></i>Reviews</a></li><li><a href="founder.html"><i data-lucide="user-round"></i>Founder</a></li><li><a href="donate.html"><i data-lucide="heart"></i>Donate</a></li><li><a href="contact.html"><i data-lucide="phone-call"></i>Contact</a></li></ul></div>
+<div><h4>Contact</h4><ul class="ql"><li><a href="tel:+919693966317"><i data-lucide="phone"></i>+91 96939 66317</a></li><li><a href="https://wa.me/919693966317" target="_blank" rel="noopener"><i data-lucide="message-circle"></i>WhatsApp</a></li><li><a href="mailto:rkranjanclassesara@gmail.com"><i data-lucide="mail"></i>rkranjanclassesara@gmail.com</a></li><li><a href="https://maps.app.goo.gl/ZEVUGpryDXGK5Piy5" target="_blank" rel="noopener"><i data-lucide="map-pin"></i>KG Road, Rajendra Nagar, Arrah</a></li><li><a href="https://share.google/MCUPmBTTpaE9rXqeT" target="_blank" rel="noopener"><i data-lucide="star"></i>Write a Review</a></li></ul></div>
+</div><div class="cpy">&copy; 2026 RK Ranjan Classes &middot; KG Road, Rajendra Nagar, Nawada, Arrah, Bihar 802301 &middot; Reg. No. BR-08-0004021 &middot; All Rights Reserved</div><div class="dm">Design and Made By : RK Solutions, Ara</div></div></footer>
+<div class="mb" id="mb"><a href="index.html"><i data-lucide="house"></i> Home</a><a href="tel:+919693966317"><i data-lucide="phone"></i> Call</a><a href="practice.html" class="pr"><i data-lucide="pencil-line"></i> Practice</a><button type="button" id="mb-l"><i data-lucide="user-round"></i> Login</button><a href="https://wa.me/919693966317" target="_blank" rel="noopener"><i data-lucide="message-circle"></i> Chat</a></div>
+<div id="rka-lg" class="rka-ov rka-lgov" hidden>
+  <div class="rka-card" role="dialog" aria-modal="true" aria-labelledby="rka-lt">
+    <button type="button" class="rka-x" id="rka-lx" aria-label="Close">&times;</button>
+    <div class="rka-ic"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></div>
+    <h3 id="rka-lt">Student Login</h3>
+    <div class="rka-tabs" role="tablist"><button type="button" class="on" data-tab="in" role="tab">Login</button><button type="button" data-tab="up" role="tab">New? Sign up free</button></div>
+    <p class="rka-sub" id="rka-sub1">अपनी ID और password से login करें। एक बार login के बाद ये phone आपको याद रखेगा।</p>
+    <form id="rka-form" autocomplete="on" novalidate>
+      <label for="rka-id">Student ID</label>
+      <input id="rka-id" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Example: rkr0101"/>
+      <label for="rka-pw">Password</label>
+      <div class="rka-pwr"><input id="rka-pw" name="password" type="password" autocomplete="current-password" placeholder="Your password"/><button type="button" id="rka-eye">Show</button></div>
+      <div class="rka-err" id="rka-err" role="alert" hidden></div>
+      <button class="rka-go" id="rka-sub" type="submit">Login</button>
+    </form>
+    <div class="rka-off" id="rka-off" hidden>Student login will start very soon.<br/>Student login जल्द शुरू होगा।</div>
+    <div class="rka-help" id="rka-help1">New student? <a href="#" data-tab="up">Create your free account</a> in one minute.<br/>Forgot password? <a id="rka-fp" href="https://wa.me/919693966317" target="_blank" rel="noopener">Ask the institute on WhatsApp</a></div>
+    <div class="rka-scroll" id="rka-upw" hidden>
+    <p class="rka-sub">Free account. Your scores, XP, streak and class rank are saved. फ्री account बनाएँ, आपके सारे score सेव रहेंगे।</p>
+    <form id="rka-upf" autocomplete="on" novalidate>
+      <label for="rku-n">Full name</label><input id="rku-n" name="name" type="text" autocomplete="name" maxlength="60" placeholder="Your full name"/>
+      <div class="rka-two"><div><label for="rku-c">Class</label><select id="rku-c"><option value="">Select</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+      <div><label for="rku-b">Board</label><select id="rku-b"><option value="">Select</option><option>CBSE</option><option>Bihar Board</option><option>Other</option></select></div></div>
+      <label for="rku-m">Mobile number (10 digits)</label><input id="rku-m" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98XXXXXXXX"/>
+      <label for="rku-s">School name</label><input id="rku-s" type="text" maxlength="80" placeholder="Your school"/>
+      <label for="rku-i">Choose your Student ID</label><input id="rku-i" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="Letters and numbers, 3 to 20 (example: riya_10)"/>
+      <label for="rku-p">Create a password (min 6)</label><div class="rka-pwr"><input id="rku-p" name="new-password" type="password" autocomplete="new-password" placeholder="At least 6 characters"/><button type="button" id="rku-eye">Show</button></div>
+      <input id="rku-h" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;height:0;width:0;opacity:0"/>
+      <label for="rku-q" id="rku-ql">Robot check</label><input id="rku-q" type="text" inputmode="numeric" placeholder="Answer"/>
+      <div class="rka-err" id="rku-err" role="alert" hidden></div>
+      <button class="rka-go" id="rku-go" type="submit">Create my account</button>
+      <p class="rka-fine">By signing up you agree that RK Ranjan Classes may contact you about classes and tests. Your mobile number is never shown to other students.</p>
+    </form>
+    </div>
+  </div>
+</div>
+<div id="rka-db" class="rka-ov rka-dbov" hidden>
+  <div class="rka-dwrap" role="dialog" aria-modal="true" aria-label="My dashboard">
+    <header class="rka-dh">
+      <div><h3 id="rka-dname">My Dashboard</h3><span id="rka-dsub"></span></div>
+      <button type="button" class="rka-dx" id="rka-dx" aria-label="Close">&times;</button>
+    </header>
+    <div class="rka-dbody" id="rka-dbody"></div>
+  </div>
+</div>
+
+
+<script defer src="assets/universe.js"></script>
+<script defer src="assets/page.js"></script>
+<script defer src="firebase-config.js"></script>
+<script defer src="assets/account.js"></script>
+<script defer src="assets/board.js"></script>
+</body></html>
